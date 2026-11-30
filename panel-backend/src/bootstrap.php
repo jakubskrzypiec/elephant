@@ -85,7 +85,8 @@ function rate_limit(string $scope,int $max,int $window,string $subject=''): void
     if(!$allowed){header('Retry-After: '.$window);problem('Zbyt wiele prób. Spróbuj ponownie później.',429);}
 }
 function request_data(): array {
-    if((int)($_SERVER['CONTENT_LENGTH']??0)>8*1024*1024)problem('Przesłane dane są zbyt duże.',413);
+    $maxBody=($_GET['action']??'')==='contact'?105*1024*1024:8*1024*1024;
+    if((int)($_SERVER['CONTENT_LENGTH']??0)>$maxBody)problem('Przesłane dane są zbyt duże.',413);
     if(str_contains($_SERVER['CONTENT_TYPE']??'','application/json')) { try { $d=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR); }catch(\JsonException){problem('Nieprawidłowy format danych.');}if(!is_array($d))problem('Nieprawidłowe dane.');return $d; }
     return $_POST;
 }

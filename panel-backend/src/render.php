@@ -55,10 +55,10 @@ function public_calendar(): string {
 function inject_runtime(string $html,string $path): string {
     if(in_array($path,['oferty.html','kontakt.html'],true))$html=replace_element($html,'section','class="consultation-calendar',public_calendar());
     $html=preg_replace_callback('~<form\b[^>]*data-contact-form[^>]*>~',function($m){$tag=preg_replace('~\saction="[^"]*"~','',$m[0]);return substr($tag,0,-1).' action="'.html(base('api.php?action=contact')).'" enctype="multipart/form-data">';},$html);
-    $html=preg_replace_callback('~(<form\b[^>]*data-contact-form[^>]*>)(.*?)(</form>)~s',fn($m)=>$m[1].preg_replace('~(<(?:label|div)\b[^>]*class="consent[^"]*")~', '<label class="field contact-attachments"><span>Zdjęcia lub rzuty mieszkania (opcjonalnie)</span><input type="file" name="attachments[]" accept=".jpg,.jpeg,.png,.pdf" multiple><small>Maksymalnie 3 pliki JPG, PNG lub PDF, każdy do 2 MB. Pliki trafią wyłącznie do pracowni.</small></label>$1', $m[2],1).$m[3],$html);
+    $html=preg_replace_callback('~(<form\b[^>]*data-contact-form[^>]*>)(.*?)(</form>)~s',fn($m)=>$m[1].preg_replace('~(<(?:label|div)\b[^>]*class="consent[^"]*")~', '<label class="field contact-attachments"><span>Zdjęcia lub rzuty mieszkania (opcjonalnie)</span><input type="file" name="attachments[]" accept=".jpg,.jpeg,.png,.pdf" multiple><small>Maksymalnie 5 plików JPG, PNG lub PDF, każdy do 20 MB. Pliki trafią wyłącznie do pracowni.</small></label>$1', $m[2],1).$m[3],$html);
     $html=preg_replace('~<input type="hidden" name="_(?:subject|template)"[^>]*>~','',$html);
     $html=preg_replace('~<p class="form-note">.*?</p>~s','<p class="form-note" role="status">Po wysłaniu zapytanie trafi bezpośrednio do pracowni.</p>',$html);
-    if(in_array($path,['oferty.html','kontakt.html','index.html'],true))$html=str_replace('</body>','<script src="'.html(base('panel-backend/public/runtime.js?v=2')).'" data-elephant-api="'.html(base('api.php')).'"></script></body>',$html);
+    if(in_array($path,['oferty.html','kontakt.html','index.html'],true))$html=str_replace('</body>','<script src="'.html(base('panel-backend/public/runtime.js?v=3')).'" data-elephant-api="'.html(base('api.php')).'"></script></body>',$html);
     $html=str_replace('</head>','<link rel="stylesheet" href="'.html(base('panel-backend/public/runtime.css?v=3')).'"></head>',$html);
     return $html;
 }
