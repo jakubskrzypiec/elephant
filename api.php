@@ -45,15 +45,17 @@ try {
         if(!empty($d['_honey']))json_response(['ok'=>true,'message'=>'Dziękujemy za wiadomość.']);
         if(!in_array($d['consent']??null,[true,'on','1',1],true))invalid('Zaznacz zgodę na kontakt.');
         $name=text(trim(($d['name']??'').' '.($d['surname']??'')),300,true);$address=email($d['email']??'');$phone=text($d['phone']??'',80);
-        $result=transaction(function()use($action,$d,$name,$address,$phone){
+        $attachments=$action==='contact'?contact_attachments():[];
+        try{$result=transaction(function()use($action,$d,$name,$address,$phone,$attachments){
             $row=state_row(true);$old=$row['state'];$state=$old;
             if($action==='contact'){
                 $details=[];foreach(['oferta','typ','metraz','city','condition','market','start','source'] as $key)$details[$key]=text((string)($d[$key]??''),1000);
                 $message=text($d['message']??'',20000);if(!$message&&!$details['oferta'])invalid('Opisz projekt lub wybierz zakres współpracy.');
-                $entry=['id'=>id(),'name'=>$name,'email'=>$address,'phone'=>$phone,'topic'=>$details['oferta']?:'Wiadomość z formularza','message'=>$message,'details'=>$details,'status'=>'new','date'=>gmdate(DATE_ATOM),'consentAt'=>gmdate(DATE_ATOM),'notes'=>''];
+                $entry=['id'=>id(),'name'=>$name,'email'=>$address,'phone'=>$phone,'topic'=>$details['oferta']?:'Wiadomość z formularza','message'=>$message,'details'=>$details,'status'=>'new','date'=>gmdate(DATE_ATOM),'consentAt'=>gmdate(DATE_ATOM),'notes'=>'','attachments'=>$attachments];
                 if(count($state['inquiries'])>=10000)throw new \RuntimeException('Limit zgłoszeń. Skontaktuj się z pracownią e-mailem.');
                 array_unshift($state['inquiries'],$entry);
-                queue_mail($state['settings']['email'],'Nowe zapytanie ze strony ELEPHANT',"Osoba: $name\nE-mail: $address\nTelefon: $phone\n\n".$message."\n\n".json_encode($details,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE),'inquiry:'.$entry['id']);
+                $attachmentNote=$attachments?"\n\nZałączniki (".count($attachments)."): \n".implode("\n",array_column($attachments,'name'))."\nPliki są dostępne po zalogowaniu w panelu: ".url('panel/#zapytania'):'';
+                queue_mail($state['settings']['email'],'Nowe zapytanie ze strony ELEPHANT',"Osoba: $name\nE-mail: $address\nTelefon: $phone\n\n".$message."\n\n".json_encode($details,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE).$attachmentNote,'inquiry:'.$entry['id']);
                 $response=['ok'=>true,'message'=>'Dziękujemy. Twoje zapytanie zostało zapisane i przekazane do pracowni.'];
             }else{
                 $entry=['id'=>id(),'name'=>$name,'email'=>$address,'phone'=>$phone,'date'=>iso_date($d['date']??''),'time'=>time_value($d['time']??''),'status'=>'pending','notes'=>text($d['message']??'',5000),'duration'=>$state['availability']['duration'],'buffer'=>$state['availability']['buffer'],'createdAt'=>gmdate(DATE_ATOM),'consentAt'=>gmdate(DATE_ATOM)];
@@ -63,9 +65,10 @@ try {
                 $response=['ok'=>true,'message'=>'Termin został zarezerwowany i oczekuje na potwierdzenie pracowni.'];
             }
             write_state($state,$row['revision']);return $response;
-        });respond_after_mail($result,201);
+        });}catch(\Throwable $e){delete_attachments($attachments);throw $e;}respond_after_mail($result,201);
     }
     require_user();
+    if($action==='attachment')serve_attachment();
     if($action==='google-connect'){
         method('POST');require_csrf();rate_limit('google-connect',10,900);json_response(['ok'=>true,'authorizationUrl'=>google_start($_SESSION['user'])]);
     }
@@ -77,12 +80,12 @@ try {
     }
     if($action==='delete-inquiry'){
         method('POST');require_csrf();$d=request_data();$id=item_id($d['id']??'');$revision=integer($d['revision']??null,1,PHP_INT_MAX);
-        $result=transaction(function()use($id,$revision){
+        $deletedAttachments=[];$result=transaction(function()use($id,$revision,&$deletedAttachments){
             $row=state_row(true);if($row['revision']!==$revision)invalid('Dane zmieniły się w innej karcie lub wpłynęło nowe zgłoszenie. Odśwież panel przed usunięciem.',409);
-            $next=$row['state'];$next['inquiries']=array_values(array_filter($next['inquiries'],fn($inquiry)=>$inquiry['id']!==$id));
+            $next=$row['state'];foreach($next['inquiries'] as $inquiry)if($inquiry['id']===$id)$deletedAttachments=$inquiry['attachments']??[];$next['inquiries']=array_values(array_filter($next['inquiries'],fn($inquiry)=>$inquiry['id']!==$id));
             if(count($next['inquiries'])===count($row['state']['inquiries']))problem('Nie znaleziono zapytania.',404);
             write_state($next,$revision);return ['ok'=>true,'state'=>$next,'revision'=>$revision+1];
-        });json_response($result);
+        });delete_attachments($deletedAttachments);json_response($result);
     }
     if($action==='state'){
         if($_SERVER['REQUEST_METHOD']==='GET'){$row=state_row();json_response(['ok'=>true]+$row+['delivery'=>mail_health(),'environment'=>config()['environment'],'google'=>google_status()]);}

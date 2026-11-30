@@ -146,3 +146,11 @@ node panel-backend/pack-tar.cjs KATALOG PACZKA.tar.gz
 Archiwum jawnie ustawia katalogi 755 i pliki 644. Nie używać domyślnego ZIP
 tworzonego przez Windows tar: zapisuje prawa 777/666, które hosting może odrzucać
 przy wykonywaniu PHP. Tryb `--private` ustawia 700/600 dla osobnej paczki prywatnej.
+
+## Załączniki w formularzu kontaktowym
+
+Formularze na stronie głównej i w kontakcie obsługują opcjonalne załączniki: maksymalnie 3 pliki JPG/PNG/PDF po 2 MB. Serwer sprawdza rzeczywisty MIME i rozszerzenie, a zdjęcia zapisuje ponownie po dekodowaniu (maks. 16 MP). Pliki są w `private_dir/attachments`, poza katalogiem publicznym; pobieranie wymaga aktywnej sesji administratora oraz powiązania z istniejącym zapytaniem. PDF jest pobierany jako załącznik, nigdy wykonywany ani osadzany w panelu. Łączny limit magazynu wynosi 200 MB.
+
+Powiadomienie e-mail zawiera nazwy plików i odsyłacz do panelu, bez publicznych linków do załączników. Usunięcie zapytania usuwa również pliki; błąd zapisu zapytania sprząta nowo przesłane pliki. Załączniki są zachowywane po edycji statusu lub notatki i nie można podmienić ich metadanych przez zapis stanu. Kopia JSON panelu zawiera metadane, nie zawartość plików; kopia hostingu powinna obejmować prywatny katalog załączników.
+
+Testy: `node panel-backend/tests/attachments.cjs` (osobne SQLite i transport mailowy log, bez prawdziwych maili).

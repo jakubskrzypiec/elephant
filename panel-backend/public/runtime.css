@@ -24,3 +24,5 @@
 .native-booking [data-native-form] .consent input{width:16px;height:16px;margin:3px 0 0;flex:0 0 16px}
 .native-booking [data-native-form] .calendar-apply{position:static;display:block;width:100%;margin:0;min-height:50px}
 @media(max-width:620px){.native-booking [data-native-form] .field input{font-size:16px}}
+
+.contact-attachments{display:flex;flex-direction:column;gap:10px;margin:20px 0;min-width:0}.contact-attachments input[type=file]{width:100%;max-width:100%;font:inherit;font-size:13px;padding:12px;border:1px solid #d7d1c9;background:transparent;box-sizing:border-box}.contact-attachments small{font-size:12px;line-height:1.6;letter-spacing:normal}.contact-attachments input::file-selector-button{font:inherit;background:#fff;border:1px solid #d7d1c9;padding:8px 12px;margin-right:12px;color:inherit}

@@ -2,11 +2,12 @@
   'use strict';
   const endpoint=document.currentScript.dataset.elephantApi;
   let csrf='';
-  async function api(action,data){const u=new URL(endpoint,location.href);u.searchParams.set('action',action);const response=await fetch(u,{credentials:'same-origin',cache:'no-store',...(data?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(data)}:{})});let result;try{result=await response.json();}catch{throw Error('Nie udało się połączyć z pracownią. Spróbuj ponownie.');}if(!response.ok||!result.ok)throw Error(result.error||'Nie udało się zapisać zgłoszenia.');return result;}
+  async function api(action,data){const u=new URL(endpoint,location.href);u.searchParams.set('action',action);const response=await fetch(u,{credentials:'same-origin',cache:'no-store',...(data?{method:'POST',headers:data instanceof FormData?{'X-CSRF-Token':csrf}:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:data instanceof FormData?data:JSON.stringify(data)}:{})});let result;try{result=await response.json();}catch{throw Error('Nie udało się połączyć z pracownią. Spróbuj ponownie.');}if(!response.ok||!result.ok)throw Error(result.error||'Nie udało się zapisać zgłoszenia.');return result;}
+  function contactData(form){const data=new FormData(form),files=data.getAll('attachments[]').filter(f=>f instanceof File&&f.name);if(files.length>3)throw Error('Dodaj maksymalnie 3 pliki.');if(files.some(f=>f.size>2*1024*1024))throw Error('Każdy załącznik może mieć maksymalnie 2 MB.');if(files.some(f=>! /\.(jpe?g|png|pdf)$/i.test(f.name)))throw Error('Dodaj pliki JPG, PNG lub PDF.');return data;}
   const ready=api('public').then(data=>{csrf=data.csrf;return data;});
   // Register before the asynchronous setup: never fall back to an external provider.
   document.querySelectorAll('[data-contact-form]').forEach(form=>{
-    form.addEventListener('submit',async event=>{event.preventDefault();const status=form.querySelector('.form-note'),button=form.querySelector('[type="submit"]');button.disabled=true;status.textContent='Zapisywanie zapytania…';try{await ready;const result=await api('contact',Object.fromEntries(new FormData(form)));form.reset();status.textContent=result.message;}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
+    form.addEventListener('submit',async event=>{event.preventDefault();const status=form.querySelector('.form-note'),button=form.querySelector('[type="submit"]');button.disabled=true;status.textContent='Zapisywanie zapytania…';try{await ready;const result=await api('contact',contactData(form));form.reset();status.textContent=result.message;}catch(error){status.textContent=error.message;}finally{button.disabled=false;}});
   });
   const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const today=new Date();today.setHours(0,0,0,0);

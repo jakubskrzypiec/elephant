@@ -98,3 +98,5 @@ require_once __DIR__.'/validation.php';
 require_once __DIR__.'/booking.php';
 require_once __DIR__.'/mail.php';
 require_once __DIR__.'/google-calendar.php';
+
+require_once __DIR__.'/attachments.php';
