@@ -156,3 +156,9 @@ Powiadomienie e-mail zawiera nazwy plików i odsyłacz do panelu, bez publicznyc
 Testy: `node panel-backend/tests/attachments.cjs` (osobne SQLite i transport mailowy log, bez prawdziwych maili).
 
 Hosting produkcyjny sprawdzony 30 listopada 2026: `upload_max_filesize=128M`, `post_max_size=128M`, `max_file_uploads=20`, `memory_limit=128M`. Formularz przyjmuje maks. 100 MB plików łącznie; aplikacyjny limit całego żądania kontaktowego to 105 MB, pozostałych żądań 8 MB. Przy migracji PHP wymaga co najmniej 20 MB na plik i 105 MB na POST.
+
+## Zapis statusów i otwieranie załączników
+
+Przy konflikcie rewizji edytor pojedynczego wpisu pobiera świeży stan i jednokrotnie ponawia zapis wyłącznie zmienionych pól. Nowe zapytanie nie blokuje już zmiany statusu otwartej wiadomości. Jeśli ten sam wpis i to samo pole zmieniono w drugiej karcie, panel pokazuje błąd bez nadpisywania cudzej zmiany. Błędy zapisu są widoczne również wewnątrz okna edycji.
+
+Załączniki mają rzeczywisty typ MIME i prawidłowe rozszerzenie w nazwie zapasowej oraz oryginalną nazwę UTF-8. Obrazy można otworzyć w nowej karcie (`preview=1`); PDF-y są pobierane. Obie operacje wymagają sesji administratora. Testy Edge i Safari obejmują zmianę wszystkich statusów z odświeżaniem, nowe zgłoszenie podczas edycji oraz otwarcie zdjęcia i nazwę pobranego pliku.

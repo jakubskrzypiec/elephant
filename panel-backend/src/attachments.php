@@ -48,6 +48,11 @@ function serve_attachment(): never {
     foreach(state_row()['state']['inquiries'] as $inquiry)foreach($inquiry['attachments']??[] as $a)if($a['id']===$wanted)$found=$a;
     if(!$found||!preg_match('/^[a-f0-9]{32}\.(?:jpg|png|pdf)$/D',$found['file']))problem('Nie znaleziono załącznika.',404);
     $path=config()['private_dir'].'/attachments/'.$found['file'];if(!is_file($path))problem('Nie znaleziono załącznika.',404);
-    session_write_close();header('Content-Type: application/octet-stream');header('X-Content-Type-Options: nosniff');header('Cache-Control: private, no-store');header("Content-Security-Policy: sandbox; default-src 'none'");
-    header('Content-Disposition: attachment; filename="zalacznik.'.pathinfo($found['file'],PATHINFO_EXTENSION).'"; filename*=UTF-8\'\''.rawurlencode($found['name']));header('Content-Length: '.filesize($path));readfile($path);exit;
+    $ext=pathinfo($found['file'],PATHINFO_EXTENSION);$mime=['jpg'=>'image/jpeg','png'=>'image/png','pdf'=>'application/pdf'][$ext];
+    $preview=($_GET['preview']??'')==='1'&&in_array($ext,['jpg','png'],true);
+    // Keep an ASCII fallback with a real extension for browsers that ignore filename*.
+    $fallback=preg_replace('/[^a-zA-Z0-9._ -]/','_',pathinfo($found['name'],PATHINFO_FILENAME));
+    $fallback=substr($fallback?:'zalacznik',0,120).'.'.$ext;
+    session_write_close();header('Content-Type: '.$mime);header('X-Content-Type-Options: nosniff');header('Cache-Control: private, no-store');header("Content-Security-Policy: sandbox; default-src 'none'; img-src 'self' data:");
+    header('Content-Disposition: '.($preview?'inline':'attachment').'; filename="'.$fallback.'"; filename*=UTF-8\'\''.rawurlencode($found['name']));header('Content-Length: '.filesize($path));readfile($path);exit;
 }

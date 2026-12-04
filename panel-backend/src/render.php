@@ -117,13 +117,13 @@ function serve_public(string $path): void {
         $html=detail_head($html,$project['title'],$project['description'],url($path),url(ltrim(preg_replace('~^\.\./~','',$project['photos'][0]['src']),'/')),'WebPage',$state);
     }
     if($path==='artykuly.html'){
-        $cards='';foreach($articles as $a)$cards.='<article class="journal-card"><a href="'.html(base($a['slug'].'.html')).'"><span class="eyebrow">Poradnik</span><h2>'.html($a['title']).'</h2><p>'.html($a['excerpt']).'</p><span class="text-link">Czytaj dalej</span></a></article>';
+        $cards='';foreach($articles as $a)$cards.='<article class="journal-card"><a href="'.html(base($a['slug'].'.html')).'"><span class="eyebrow">Artykuł</span><h2>'.html($a['title']).'</h2><p>'.html($a['excerpt']).'</p><span class="text-link">Czytaj dalej</span></a></article>';
         $html=replace_element($html,'div','class="journal-grid"',$cards,true);
     }
     if($article){
         $html=replace_literal('~<h1 class="article-reading-title">.*?</h1>~s','<h1 class="article-reading-title">'.html($article['title']).'</h1>',$html);
         $html=replace_literal('~<p class="article-lead">.*?</p>~s','<p class="article-lead">'.html($article['excerpt']).'</p>',$html);
-        $html=preg_replace('~<p class="banner-topic">.*?</p>~s','<p class="banner-topic">Poradnik</p>',$html);
+        $html=preg_replace('~<p class="banner-topic">.*?</p>~s','<p class="banner-topic">Artykuł</p>',$html);
         [$body,$toc]=article_content($article['body']);$html=replace_element($html,'div','class="article-body"',$body,true);
         $html=replace_element($html,'aside','class="article-toc"',$toc?'<aside class="article-toc"><span class="eyebrow">W tym tekście</span><nav aria-label="Spis treści">'.$toc.'</nav></aside>':'');
         if(!$toc)$html=str_replace('<div class="reading-layout">','<div class="reading-layout" style="display:block;max-width:780px;margin:auto">',$html);
